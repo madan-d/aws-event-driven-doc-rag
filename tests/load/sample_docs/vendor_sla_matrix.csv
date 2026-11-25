@@ -1,0 +1,5 @@
+vendor_name,tier,p1_response_sla_minutes,uptime_sla_percent,data_residency_region,soc2_type2_verified
+Aurora Vector Cloud,Tier-1,15,99.95,us-east-1,true
+Sentinel IAM Vault,Tier-1,15,99.99,us-east-1,true
+DocuParse OCR Engine,Tier-2,60,99.90,us-east-1,true
+BatchExport Legacy,Tier-3,240,99.50,us-east-1,false

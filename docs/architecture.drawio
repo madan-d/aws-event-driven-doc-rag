@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net" modified="2026-11-25T12:00:00.000Z" agent="Client-in-a-Box" version="24.7.17">
+  <diagram id="client-in-a-box-rag" name="Client-in-a-Box Architecture">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="vpc" value="Customer AWS Account — Isolated Single-Tenant VPC (10.42.0.0/16, Air-Gapped Mode)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#f8fafc;strokeColor=#0f172a;strokeWidth=2;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="200" y="30" width="880" height="690" as="geometry" />
+        </mxCell>
+        <mxCell id="priv_app" value="Private App Subnets (2 AZs — Zero Public IPs)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#eff6ff;strokeColor=#2563eb;dashed=1;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="230" y="90" width="600" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="iso_db" value="Isolated DB Subnets (2 AZs — No Internet Route)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#f0fdf4;strokeColor=#16a34a;dashed=1;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="230" y="510" width="600" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="Amazon S3&#xa;Raw Docs Bucket&#xa;(SSE-KMS CMK + TLS Only)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="130" width="150" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="eb" value="Amazon EventBridge&#xa;Rule: Object Created/Deleted&#xa;(prefix: raw/)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdf2f8;strokeColor=#db2777;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="280" width="150" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lambda" value="Ingestion Lambda (Container)&#xa;Parse PDF/CSV -&gt; Chunk -&gt; Embed&#xa;(Least-Privilege IAM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#c2410c;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="150" width="210" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="dlq" value="SQS Dead-Letter Queue&#xa;(KMS Encrypted, 14d Retention)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;" vertex="1" parent="1">
+          <mxGeometry x="270" y="320" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="ecs" value="ECS Fargate — FastAPI RAG API&#xa;POST /v1/query | GET /v1/documents&#xa;(Non-root, Auto-scaling 2..6)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="150" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="alb" value="Internal Application Load Balancer&#xa;Private VPC / PrivateLink Ingress" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0e7ff;strokeColor=#4338ca;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="320" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="rds" value="RDS PostgreSQL 16 + pgvector&#xa;(HNSW Cosine Index, KMS Encrypted, AWS-Managed Secret Rotation)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="560" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="vpce" value="AWS PrivateLink VPC Endpoints&#xa;- bedrock-runtime (Titan v2 + Claude)&#xa;- secretsmanager (30d Auto Rotation)&#xa;- s3 (Gateway) / ecr / logs / sqs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#7e22ce;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="860" y="150" width="200" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="secrets" value="Secrets Manager + KMS CMK&#xa;DB Creds &amp; Dual-Key API Rotation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef9c3;strokeColor=#ca8a04;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="860" y="470" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="s3" target="eb" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;" />
+        <mxCell id="e2" edge="1" parent="1" source="eb" target="lambda" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;" />
+        <mxCell id="e3" edge="1" parent="1" source="lambda" target="dlq" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#dc2626;" />
+        <mxCell id="e4" edge="1" parent="1" source="lambda" target="rds" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;" />
+        <mxCell id="e5" edge="1" parent="1" source="ecs" target="rds" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;" />
+        <mxCell id="e6" edge="1" parent="1" source="alb" target="ecs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;" />
+        <mxCell id="e7" edge="1" parent="1" source="lambda" target="vpce" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;" />
+        <mxCell id="e8" edge="1" parent="1" source="ecs" target="vpce" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;" />
+        <mxCell id="e9" edge="1" parent="1" source="vpce" target="secrets" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

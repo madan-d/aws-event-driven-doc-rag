@@ -1,0 +1,92 @@
+{
+  "info": {
+    "name": "Client-in-a-Box Enterprise RAG API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "End-to-end Postman collection for single-tenant RAG ingestion and retrieval endpoints."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "apiKey", "value": "local-dev-key" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "2. Readiness Check (pgvector)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ready"
+      }
+    },
+    {
+      "name": "3. Direct Document Ingest",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "tests/load/sample_docs/enterprise_security_policy.md"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/documents/ingest?s3_key=raw/enterprise_security_policy.md",
+          "host": ["{{baseUrl}}"],
+          "path": ["v1", "documents", "ingest"],
+          "query": [{ "key": "s3_key", "value": "raw/enterprise_security_policy.md" }]
+        }
+      }
+    },
+    {
+      "name": "4. List Indexed Documents",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" }
+        ],
+        "url": "{{baseUrl}}/v1/documents"
+      }
+    },
+    {
+      "name": "5. Query RAG Assistant",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-API-Key", "value": "{{apiKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"How does Client-in-a-Box handle secret rotation and zero-egress networking?\",\n  \"top_k\": 4,\n  \"min_score\": 0.05\n}"
+        },
+        "url": "{{baseUrl}}/v1/query"
+      }
+    },
+    {
+      "name": "6. Delete Document by S3 Key",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/documents?s3_key=raw/enterprise_security_policy.md",
+          "host": ["{{baseUrl}}"],
+          "path": ["v1", "documents"],
+          "query": [{ "key": "s3_key", "value": "raw/enterprise_security_policy.md" }]
+        }
+      }
+    }
+  ]
+}

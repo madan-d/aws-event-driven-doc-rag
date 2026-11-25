@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "client-box-core"
+version = "0.1.0"
+description = "Shared configuration, Secrets Manager rotation cache, AI providers, and pgvector store for Client-in-a-Box RAG."
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "pydantic-settings>=2.2,<3.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["client_box_core*"]

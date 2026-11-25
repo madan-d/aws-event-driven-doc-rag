@@ -1,0 +1,11 @@
+client_slug          = "acme-corp"
+environment          = "prod"
+aws_region           = "us-east-1"
+enable_airgapped_mode = true
+internal_only_alb    = true
+ai_provider          = "bedrock"
+image_tag            = "v0.1.0"
+secret_rotation_days = 30
+db_instance_class    = "db.t4g.micro"
+api_desired_count    = 2
+api_max_count        = 6

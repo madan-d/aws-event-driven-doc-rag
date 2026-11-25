@@ -1,0 +1,53 @@
+name: CI & DevSecOps Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pytest httpx fastapi python-multipart pydantic pydantic-settings pypdf boto3
+          pip install --no-deps ./shared
+
+      - name: Ruff lint
+        run: ruff check shared api ingestion
+
+      - name: Run unit & API integration tests
+        run: pytest -v shared/tests ingestion/tests api/tests
+
+  terraform-and-trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.5"
+
+      - name: Terraform format & validate
+        working-directory: terraform/environments/client-box
+        run: |
+          terraform fmt -check -recursive ../../
+          terraform init -backend=false
+          terraform validate
+
+      - name: Trivy IaC misconfiguration scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: terraform/
+          exit-code: "1"
+          severity: CRITICAL,HIGH

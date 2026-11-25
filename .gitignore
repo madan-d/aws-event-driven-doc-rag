@@ -1,0 +1,15 @@
+.gemini/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+*.tfstate
+*.tfstate.*
+.terraform/
+terraform.tfvars
+*.zip
+dist/
+build/
+*.egg-info/
