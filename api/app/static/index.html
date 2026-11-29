@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client-in-a-Box Assistant</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --surface-elevated: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --user-bubble: #1e293b;
+      --user-text: #f8fafc;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --ok-border: #a7f3d0;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+      --err-border: #fecaca;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --code-bg: #f1f5f9;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-muted: #1e293b;
+      --surface-elevated: #172033;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(59, 130, 246, 0.35);
+      --user-bubble: #2563eb;
+      --user-text: #ffffff;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --ok-text: #6ee7b7;
+      --ok-border: rgba(16, 185, 129, 0.32);
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-text: #fcd34d;
+      --warn-border: rgba(245, 158, 11, 0.32);
+      --err-bg: rgba(239, 68, 68, 0.12);
+      --err-text: #fca5a5;
+      --err-border: rgba(239, 68, 68, 0.32);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 16px;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-weight: 650;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .tenant-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--surface-muted); border-color: var(--border-strong); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-icon { padding: 6px 8px; }
+    .btn-key-needed {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+    .btn-key-set {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    /* BYO Gemini API Key Bar */
+    .key-bar {
+      flex-shrink: 0;
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--border);
+      display: none;
+    }
+    .key-bar.open { display: block; }
+    .key-bar-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .key-bar-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12.5px;
+    }
+    .key-bar-info strong { font-size: 13px; }
+    .key-bar-info span { color: var(--text-muted); font-size: 12px; }
+    .key-bar-info a { color: var(--accent); text-decoration: none; }
+    .key-bar-info a:hover { text-decoration: underline; }
+    .key-bar-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 480px;
+      min-width: 260px;
+    }
+
+    /* Collapsible Docs Drawer */
+    .docs-drawer {
+      flex-shrink: 0;
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease;
+    }
+    .docs-drawer.open { max-height: 430px; overflow-y: auto; }
+    .docs-drawer-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 14px 16px 18px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 780px) {
+      .docs-drawer-inner { grid-template-columns: 1fr; }
+    }
+    .drawer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .drawer-title {
+      font-size: 13px;
+      font-weight: 650;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text);
+    }
+    .doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .doc-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .doc-meta {
+      min-width: 0;
+    }
+    .doc-key {
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .doc-sub {
+      font-size: 11.5px;
+      color: var(--text-subtle);
+    }
+    .doc-del {
+      border: none;
+      background: transparent;
+      color: var(--text-subtle);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .doc-del:hover { background: var(--err-bg); color: var(--err-text); }
+
+    .upload-form {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .input-field {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .upload-status {
+      font-size: 12px;
+      min-height: 18px;
+      color: var(--text-muted);
+    }
+
+    /* Main Chat Thread */
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 16px 28px;
+    }
+    .chat-container {
+      max-width: 48rem; /* max-w-3xl */
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .welcome-card {
+      margin-top: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .welcome-card h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .welcome-card p {
+      margin: 0 0 14px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .feature-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .feature-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Messages */
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg-row.user { align-items: flex-end; }
+    .msg-row.assistant { align-items: flex-start; }
+
+    .user-bubble {
+      max-width: 82%;
+      background: var(--user-bubble);
+      color: var(--user-text);
+      padding: 10px 15px;
+      border-radius: 14px 14px 4px 14px;
+      font-size: 14.5px;
+      white-space: pre-wrap;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .assistant-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Step Accordion */
+    .step-accordion {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-muted);
+      overflow: hidden;
+    }
+    .step-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+    }
+    .step-summary::-webkit-details-marker { display: none; }
+    .step-chevron {
+      display: inline-block;
+      transition: transform 0.15s ease;
+      margin-right: 4px;
+    }
+    details[open] .step-chevron { transform: rotate(90deg); }
+
+    .stop-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .stop-answered { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .stop-insufficient_evidence { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .stop-max_steps_reached { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+    .stop-standard { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+
+    .step-list {
+      border-top: 1px solid var(--border);
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface);
+    }
+    .step-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      background: var(--bg);
+    }
+    .step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .step-tool {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 650;
+      color: var(--accent);
+    }
+    .step-time { color: var(--text-subtle); font-size: 11.5px; }
+    .step-args {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      background: var(--code-bg);
+      padding: 5px 8px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin: 4px 0;
+      color: var(--text-muted);
+    }
+    .step-result { color: var(--text-muted); font-size: 12px; }
+
+    /* Answer & Inline Citation Pills */
+    .answer-body {
+      font-size: 14.5px;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .cite-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+      margin: 0 2px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      cursor: pointer;
+      vertical-align: baseline;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .cite-pill:hover {
+      background: var(--accent);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    /* Compact Sources Grid */
+    .sources-wrap {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .sources-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-subtle);
+      margin-bottom: 8px;
+    }
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .source-card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      background: var(--surface-muted);
+      font-size: 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .source-card.highlighted {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-border);
+    }
+    .source-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .source-id-badge {
+      font-weight: 700;
+      color: var(--accent);
+      margin-right: 4px;
+    }
+    .source-file {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      font-size: 11.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .source-score {
+      font-size: 11px;
+      color: var(--text-subtle);
+      white-space: nowrap;
+    }
+    .source-excerpt {
+      color: var(--text-muted);
+      font-size: 11.5px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Sticky Bottom Composer */
+    .composer-wrap {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 16px 14px;
+    }
+    .composer-inner {
+      max-width: 48rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prompt-chips {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .prompt-chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .prompt-chip:hover {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .composer-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 7px 9px;
+      background: var(--bg);
+    }
+    .composer-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .composer-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      resize: none;
+      max-height: 140px;
+      outline: none;
+      padding: 4px 2px;
+    }
+    .typing-dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      color: var(--text-subtle);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimal Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">CB</div>
+          <span class="brand-title">Client-in-a-Box Assistant</span>
+          <span class="tenant-badge" id="tenantBadge" title="Active tenant and provider">
+            <span class="status-dot"></span>
+            <span id="tenantText">connecting...</span>
+          </span>
+        </div>
+
+        <div class="header-controls">
+          <div class="mode-toggle" role="group" aria-label="RAG Mode">
+            <button type="button" class="mode-btn active" id="modeAgentic" data-mode="agentic">Agentic</button>
+            <button type="button" class="mode-btn" id="modeStandard" data-mode="standard">Standard</button>
+          </div>
+          <button type="button" class="btn" id="geminiKeyToggleBtn" title="Enter your Gemini API key (BYO Key)">Gemini Key</button>
+          <button type="button" class="btn" id="docsToggleBtn">Docs (<span id="docsCount">0</span>)</button>
+          <button type="button" class="btn" id="newChatBtn">New chat</button>
+          <button type="button" class="btn btn-icon" id="themeToggleBtn" title="Toggle light/dark theme" aria-label="Toggle theme">◐</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Bring-Your-Own Gemini API Key Bar -->
+    <section class="key-bar" id="geminiKeyBar" aria-label="Gemini API Key Configuration">
+      <div class="key-bar-inner">
+        <div class="key-bar-info">
+          <strong>Bring Your Own Gemini API Key</strong>
+          <span>
+            Stored only in your browser session and sent via <code>X-Gemini-API-Key</code>.
+            Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.
+          </span>
+        </div>
+        <form class="key-bar-form" id="geminiKeyForm">
+          <input type="password" id="geminiKeyInput" class="input-field" placeholder="Paste Gemini API key (AIza...)" autocomplete="off" />
+          <button type="button" class="btn btn-icon" id="geminiKeyVisBtn" title="Show or hide key">Show</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="button" class="btn" id="geminiKeyClearBtn">Clear</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Collapsible Docs Drawer -->
+    <section class="docs-drawer" id="docsDrawer" aria-hidden="true">
+      <div class="docs-drawer-inner">
+        <div class="drawer-card">
+          <div class="drawer-title">
+            <span>Indexed Tenant Documents</span>
+            <button type="button" class="btn" id="refreshDocsBtn" style="padding: 3px 8px; font-size: 12px;">Refresh</button>
+          </div>
+          <div class="doc-list" id="docList">
+            <div class="doc-sub">Loading documents...</div>
+          </div>
+        </div>
+
+        <div class="drawer-card">
+          <div class="drawer-title">
+            <span>Ingest Document &amp; Auth</span>
+          </div>
+          <form class="upload-form" id="uploadForm">
+            <input type="file" id="fileInput" class="input-field" accept=".md,.txt,.csv,.json,.pdf" required />
+            <input type="text" id="customKeyInput" class="input-field" placeholder="Optional s3_key (e.g. raw/runbook.md)" />
+            <input type="password" id="apiKeyInput" class="input-field" placeholder="Optional X-API-Key (if enabled)" />
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <button type="submit" class="btn btn-primary" id="uploadBtn">Upload &amp; Index</button>
+              <span class="upload-status" id="uploadStatus"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Centered Chat Thread -->
+    <main class="chat-scroll" id="chatScroll">
+      <div class="chat-container" id="chatContainer">
+        <div class="welcome-card" id="welcomeCard">
+          <h1>Private Single-Tenant Agentic RAG</h1>
+          <p>
+            Ask cross-document questions across security policies, vendor SLA matrices, or your uploaded files.
+            In <strong>Agentic</strong> mode, the assistant plans multi-step tool calls, expands adjacent chunks,
+            and verifies inline citations against retrieved evidence.
+          </p>
+          <div class="feature-pills">
+            <span class="feature-pill">list_tenant_documents</span>
+            <span class="feature-pill">search_documents</span>
+            <span class="feature-pill">get_adjacent_chunks</span>
+            <span class="feature-pill">Citation Grounding Guardrail</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Sticky Bottom Composer -->
+    <footer class="composer-wrap">
+      <div class="composer-inner">
+        <div class="prompt-chips" id="promptChips">
+          <button type="button" class="prompt-chip" data-prompt="What is the P1 SLA for Tier-1 vendors and how are secrets rotated?">
+            Multi-hop: Tier-1 SLA + secret rotation
+          </button>
+          <button type="button" class="prompt-chip" data-prompt="Which Tier-2 vendor is SOC2 Type 2 verified and how does the API key rotation grace window work?">
+            Tier-2 SOC2 vendor + API key rotation
+          </button>
+          <button type="button" class="prompt-chip" data-prompt="What is our HIPAA BAA retention policy for patient medical records?">
+            Guardrail test: Unanswerable HIPAA query
+          </button>
+        </div>
+
+        <form class="composer-box" id="composerForm">
+          <button type="button" class="btn btn-icon" id="drawerTriggerBtn" title="Upload or inspect documents" aria-label="Open Docs Drawer">+</button>
+          <textarea
+            id="questionInput"
+            class="composer-input"
+            rows="1"
+            placeholder="Ask a question across indexed tenant documents..."
+            required
+          ></textarea>
+          <button type="submit" class="btn btn-primary" id="sendBtn">Send</button>
+        </form>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const explicitApiBase = (urlParams.get("api") || "").replace(/\/+$/, "");
+      const pathnameBase = window.location.pathname
+        .replace(/\/index\.html$/i, "")
+        .replace(/\/+$/, "");
+      const API_BASE = explicitApiBase || (pathnameBase === "/" ? "" : pathnameBase);
+
+      function apiUrl(path) {
+        const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+        return `${API_BASE}${normalizedPath}`;
+      }
+
+      const state = {
+        mode: "agentic",
+        drawerOpen: false,
+        keyBarOpen: false,
+        byoGeminiRequired: false,
+        busy: false,
+        apiKey: sessionStorage.getItem("cb_api_key") || "",
+        geminiApiKey: sessionStorage.getItem("cb_gemini_key") || "",
+        msgCounter: 0,
+      };
+
+      const el = {
+        tenantText: document.getElementById("tenantText"),
+        modeAgentic: document.getElementById("modeAgentic"),
+        modeStandard: document.getElementById("modeStandard"),
+        geminiKeyToggleBtn: document.getElementById("geminiKeyToggleBtn"),
+        geminiKeyBar: document.getElementById("geminiKeyBar"),
+        geminiKeyForm: document.getElementById("geminiKeyForm"),
+        geminiKeyInput: document.getElementById("geminiKeyInput"),
+        geminiKeyVisBtn: document.getElementById("geminiKeyVisBtn"),
+        geminiKeyClearBtn: document.getElementById("geminiKeyClearBtn"),
+        docsToggleBtn: document.getElementById("docsToggleBtn"),
+        docsCount: document.getElementById("docsCount"),
+        docsDrawer: document.getElementById("docsDrawer"),
+        docList: document.getElementById("docList"),
+        refreshDocsBtn: document.getElementById("refreshDocsBtn"),
+        newChatBtn: document.getElementById("newChatBtn"),
+        themeToggleBtn: document.getElementById("themeToggleBtn"),
+        uploadForm: document.getElementById("uploadForm"),
+        fileInput: document.getElementById("fileInput"),
+        customKeyInput: document.getElementById("customKeyInput"),
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        uploadBtn: document.getElementById("uploadBtn"),
+        uploadStatus: document.getElementById("uploadStatus"),
+        chatScroll: document.getElementById("chatScroll"),
+        chatContainer: document.getElementById("chatContainer"),
+        welcomeCard: document.getElementById("welcomeCard"),
+        promptChips: document.getElementById("promptChips"),
+        composerForm: document.getElementById("composerForm"),
+        drawerTriggerBtn: document.getElementById("drawerTriggerBtn"),
+        questionInput: document.getElementById("questionInput"),
+        sendBtn: document.getElementById("sendBtn"),
+      };
+
+      // Theme setup
+      const savedTheme = localStorage.getItem("cb_theme");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", savedTheme || (prefersDark ? "dark" : "light"));
+
+      el.themeToggleBtn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("cb_theme", next);
+      });
+
+      // API Key sync
+      el.apiKeyInput.value = state.apiKey;
+      el.apiKeyInput.addEventListener("input", () => {
+        state.apiKey = el.apiKeyInput.value.trim();
+        sessionStorage.setItem("cb_api_key", state.apiKey);
+      });
+
+      function authHeaders(extra = {}) {
+        const headers = { ...extra };
+        if (state.apiKey) headers["X-API-Key"] = state.apiKey;
+        if (state.geminiApiKey) headers["X-Gemini-API-Key"] = state.geminiApiKey;
+        return headers;
+      }
+
+      function updateGeminiKeyUi() {
+        const hasKey = Boolean(state.geminiApiKey);
+        el.geminiKeyToggleBtn.classList.toggle("btn-key-set", hasKey);
+        el.geminiKeyToggleBtn.classList.toggle("btn-key-needed", !hasKey && state.byoGeminiRequired);
+        if (hasKey) {
+          el.geminiKeyToggleBtn.textContent = "Gemini Key ✓";
+        } else if (state.byoGeminiRequired) {
+          el.geminiKeyToggleBtn.textContent = "Enter Gemini Key";
+        } else {
+          el.geminiKeyToggleBtn.textContent = "Gemini Key";
+        }
+      }
+
+      function toggleGeminiKeyBar(force) {
+        state.keyBarOpen = typeof force === "boolean" ? force : !state.keyBarOpen;
+        el.geminiKeyBar.classList.toggle("open", state.keyBarOpen);
+        if (state.keyBarOpen) el.geminiKeyInput.focus();
+      }
+
+      el.geminiKeyInput.value = state.geminiApiKey;
+      updateGeminiKeyUi();
+      el.geminiKeyToggleBtn.addEventListener("click", () => toggleGeminiKeyBar());
+      el.geminiKeyVisBtn.addEventListener("click", () => {
+        const isPassword = el.geminiKeyInput.type === "password";
+        el.geminiKeyInput.type = isPassword ? "text" : "password";
+        el.geminiKeyVisBtn.textContent = isPassword ? "Hide" : "Show";
+      });
+      el.geminiKeyForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.geminiApiKey = el.geminiKeyInput.value.trim();
+        sessionStorage.setItem("cb_gemini_key", state.geminiApiKey);
+        updateGeminiKeyUi();
+        if (state.geminiApiKey) toggleGeminiKeyBar(false);
+      });
+      el.geminiKeyClearBtn.addEventListener("click", () => {
+        state.geminiApiKey = "";
+        el.geminiKeyInput.value = "";
+        sessionStorage.removeItem("cb_gemini_key");
+        updateGeminiKeyUi();
+      });
+
+      async function readJsonSafe(resp) {
+        const raw = await resp.text();
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return { detail: raw || `HTTP ${resp.status}` };
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      // Mode toggle
+      function setMode(mode) {
+        state.mode = mode;
+        el.modeAgentic.classList.toggle("active", mode === "agentic");
+        el.modeStandard.classList.toggle("active", mode === "standard");
+      }
+      el.modeAgentic.addEventListener("click", () => setMode("agentic"));
+      el.modeStandard.addEventListener("click", () => setMode("standard"));
+
+      // Drawer toggle
+      function toggleDrawer(force) {
+        state.drawerOpen = typeof force === "boolean" ? force : !state.drawerOpen;
+        el.docsDrawer.classList.toggle("open", state.drawerOpen);
+        el.docsDrawer.setAttribute("aria-hidden", String(!state.drawerOpen));
+        if (state.drawerOpen) loadDocuments();
+      }
+      el.docsToggleBtn.addEventListener("click", () => toggleDrawer());
+      el.drawerTriggerBtn.addEventListener("click", () => toggleDrawer(true));
+      el.refreshDocsBtn.addEventListener("click", loadDocuments);
+
+      // New chat
+      el.newChatBtn.addEventListener("click", () => {
+        el.chatContainer.innerHTML = "";
+        el.chatContainer.appendChild(el.welcomeCard);
+        el.welcomeCard.style.display = "block";
+      });
+
+      // Load health/readiness metadata
+      async function loadRuntimeMeta() {
+        try {
+          const [hResp, rResp] = await Promise.all([fetch(apiUrl("/health")), fetch(apiUrl("/ready"))]);
+          const h = hResp.ok ? await hResp.json() : {};
+          const r = rResp.ok ? await rResp.json() : {};
+          const tenant = h.tenant_id || "tenant";
+          const provider = r.provider || "local";
+          el.tenantText.textContent = `${tenant} · ${provider}`;
+          state.byoGeminiRequired = Boolean(r.byo_gemini_key_required);
+          updateGeminiKeyUi();
+          if (state.byoGeminiRequired && !state.geminiApiKey) {
+            toggleGeminiKeyBar(true);
+          }
+        } catch {
+          el.tenantText.textContent = "offline";
+        }
+      }
+
+      // Load indexed documents
+      async function loadDocuments() {
+        try {
+          const resp = await fetch(apiUrl("/v1/documents"), { headers: authHeaders() });
+          if (resp.status === 401) {
+            el.docList.innerHTML = `<div class="doc-sub">API key required — enter X-API-Key on the right to view documents.</div>`;
+            return;
+          }
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const docs = await resp.json();
+          el.docsCount.textContent = String(docs.length);
+          if (!docs.length) {
+            el.docList.innerHTML = `<div class="doc-sub">No documents indexed yet. Upload a file to begin.</div>`;
+            return;
+          }
+          el.docList.innerHTML = docs.map((d) => `
+            <div class="doc-item">
+              <div class="doc-meta">
+                <div class="doc-key" title="${escapeHtml(d.s3_key)}">${escapeHtml(d.s3_key)}</div>
+                <div class="doc-sub">${escapeHtml(d.file_type.toUpperCase())} · ${d.chunk_count} chunk(s) · ${escapeHtml(d.status)}</div>
+              </div>
+              <button type="button" class="doc-del" data-del-key="${escapeHtml(d.s3_key)}" title="Delete document">✕</button>
+            </div>
+          `).join("");
+
+          el.docList.querySelectorAll("[data-del-key]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const key = btn.getAttribute("data-del-key");
+              const delResp = await fetch(apiUrl(`/v1/documents?s3_key=${encodeURIComponent(key)}`), {
+                method: "DELETE",
+                headers: authHeaders(),
+              });
+              if (delResp.ok) loadDocuments();
+            });
+          });
+        } catch (err) {
+          el.docList.innerHTML = `<div class="doc-sub">Failed to load documents: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      // Upload handler
+      el.uploadForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const file = el.fileInput.files[0];
+        if (!file) return;
+        el.uploadBtn.disabled = true;
+        el.uploadStatus.textContent = "Indexing...";
+        try {
+          const fd = new FormData();
+          fd.append("file", file);
+          const customKey = el.customKeyInput.value.trim();
+          const url = apiUrl(
+            customKey
+              ? `/v1/documents/ingest?s3_key=${encodeURIComponent(customKey)}`
+              : "/v1/documents/ingest"
+          );
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: authHeaders(),
+            body: fd,
+          });
+          const data = await readJsonSafe(resp);
+          if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+          el.uploadStatus.textContent = data.skipped_unchanged
+            ? `Unchanged (${data.chunk_count} chunks)`
+            : `Indexed ${data.chunk_count} chunk(s)`;
+          el.fileInput.value = "";
+          el.customKeyInput.value = "";
+          await loadDocuments();
+        } catch (err) {
+          el.uploadStatus.textContent = `Error: ${err.message}`;
+        } finally {
+          el.uploadBtn.disabled = false;
+        }
+      });
+
+      // Render answer text with lightweight safe markdown + clickable [1], [2] citation pills
+      function renderAnswerWithPills(rawText, messageId, totalCitations) {
+        let html = escapeHtml(rawText);
+        // Inline code
+        html = html.replace(/`([^`\n]+)`/g, '<code style="background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:0.9em;">$1</code>');
+        // Bold & italic
+        html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+        html = html.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,;:!?)]|$)/g, "$1<em>$2</em>");
+        // Citation groups like [Source 1], [1], or [Source 1, Source 2]
+        html = html.replace(/\[((?:Source\s*)?\d+(?:\s*,\s*(?:Source\s*)?\d+)*)\]/gi, (full, inner) => {
+          const nums = [...inner.matchAll(/(?:Source\s*)?(\d+)/gi)].map((m) => parseInt(m[1], 10));
+          if (!nums.length || nums.some((n) => n < 1 || n > totalCitations)) {
+            return full;
+          }
+          return nums
+            .map((num) => `<button type="button" class="cite-pill" data-cite-msg="${messageId}" data-cite-idx="${num}" title="Highlight Source ${num}">[${num}]</button>`)
+            .join(" ");
+        });
+        return html;
+      }
+
+      function appendUserMessage(text) {
+        el.welcomeCard.style.display = "none";
+        const row = document.createElement("div");
+        row.className = "msg-row user";
+        const bubble = document.createElement("div");
+        bubble.className = "user-bubble";
+        bubble.textContent = text;
+        row.appendChild(bubble);
+        el.chatContainer.appendChild(row);
+        el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
+      }
+
+      function appendLoadingPlaceholder() {
+        const row = document.createElement("div");
+        row.className = "msg-row assistant";
+        row.innerHTML = `
+          <div class="assistant-card">
+            <div class="typing-dots">Running ${state.mode === "agentic" ? "Agentic RAG tool loop" : "Single-pass RAG"}...</div>
+          </div>
+        `;
+        el.chatContainer.appendChild(row);
+        el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
+        return row;
+      }
+
+      function renderAssistantReply(targetRow, data, mode) {
+        const msgId = `msg_${++state.msgCounter}`;
+        const citations = Array.isArray(data.citations) ? data.citations : [];
+        const steps = Array.isArray(data.steps) ? data.steps : [];
+
+        let accordionHtml = "";
+        if (mode === "agentic") {
+          const stopReason = data.stop_reason || "answered";
+          const totalSteps = data.total_steps ?? steps.length;
+          const totalMs = Number(data.total_ms || 0).toFixed(1);
+          const stepsBody = steps.length
+            ? steps.map((s) => `
+                <div class="step-item">
+                  <div class="step-head">
+                    <span class="step-tool">${s.step}. ${escapeHtml(s.tool_name)}</span>
+                    <span class="step-time">${Number(s.duration_ms || 0).toFixed(1)} ms · ${s.result_count} result(s)</span>
+                  </div>
+                  <div class="step-args">${escapeHtml(JSON.stringify(s.tool_args || {}))}</div>
+                  <div class="step-result">${escapeHtml(s.result_summary || "")}</div>
+                </div>
+              `).join("")
+            : `<div class="step-result">No tool trace returned.</div>`;
+
+          accordionHtml = `
+            <details class="step-accordion">
+              <summary class="step-summary">
+                <span><span class="step-chevron">▸</span>Used ${totalSteps} tool call${totalSteps === 1 ? "" : "s"} · ${totalMs} ms</span>
+                <span class="stop-pill stop-${escapeHtml(stopReason)}">${escapeHtml(stopReason)}</span>
+              </summary>
+              <div class="step-list">${stepsBody}</div>
+            </details>
+          `;
+        } else {
+          const retrievalMs = Number(data.retrieval_ms || 0).toFixed(1);
+          const totalMs = Number(data.total_ms || 0).toFixed(1);
+          accordionHtml = `
+            <div class="step-accordion">
+              <div class="step-summary" style="cursor: default;">
+                <span>Single-pass retrieval (${retrievalMs} ms) · total ${totalMs} ms</span>
+                <span class="stop-pill stop-standard">standard</span>
+              </div>
+            </div>
+          `;
+        }
+
+        const answerHtml = renderAnswerWithPills(data.answer || "", msgId, citations.length);
+
+        const sourcesHtml = citations.length
+          ? `
+            <div class="sources-wrap">
+              <div class="sources-label">Sources (${citations.length})</div>
+              <div class="sources-grid">
+                ${citations.map((c, idx) => `
+                  <div class="source-card" id="${msgId}-src-${idx + 1}">
+                    <div class="source-head">
+                      <span class="source-id-badge">[${idx + 1}]</span>
+                      <span class="source-file" title="${escapeHtml(c.s3_key)}">${escapeHtml(c.s3_key)}</span>
+                      <span class="source-score">c${c.chunk_index} · ${Number(c.score).toFixed(2)}</span>
+                    </div>
+                    <div class="source-excerpt">${escapeHtml(c.excerpt || "")}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `
+          : "";
+
+        targetRow.innerHTML = `
+          <div class="assistant-card">
+            ${accordionHtml}
+            <div class="answer-body">${answerHtml}</div>
+            ${sourcesHtml}
+          </div>
+        `;
+
+        targetRow.querySelectorAll(".cite-pill").forEach((pill) => {
+          pill.addEventListener("click", () => {
+            const mId = pill.getAttribute("data-cite-msg");
+            const idx = pill.getAttribute("data-cite-idx");
+            targetRow.querySelectorAll(".source-card").forEach((card) => card.classList.remove("highlighted"));
+            const card = document.getElementById(`${mId}-src-${idx}`);
+            if (card) {
+              card.classList.add("highlighted");
+              card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              setTimeout(() => card.classList.remove("highlighted"), 2600);
+            }
+          });
+        });
+
+        el.chatScroll.scrollTop = el.chatScroll.scrollHeight;
+      }
+
+      async function submitQuestion(rawQuestion) {
+        const question = rawQuestion.trim();
+        if (!question || state.busy) return;
+
+        state.busy = true;
+        el.sendBtn.disabled = true;
+        appendUserMessage(question);
+        el.questionInput.value = "";
+        el.questionInput.style.height = "auto";
+        const loadingRow = appendLoadingPlaceholder();
+
+        const activeMode = state.mode;
+        const endpoint = apiUrl(activeMode === "agentic" ? "/v1/agent/query" : "/v1/query");
+        const payload = activeMode === "agentic"
+          ? { question, max_steps: 5, top_k: 5, min_score: 0.05, include_trace: true }
+          : { question, top_k: 5, min_score: 0.05 };
+
+        try {
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify(payload),
+          });
+          const data = await readJsonSafe(resp);
+          if (!resp.ok) {
+            if (resp.status === 401) toggleDrawer(true);
+            if (resp.status === 400 && String(data.detail || "").toLowerCase().includes("gemini")) {
+              toggleGeminiKeyBar(true);
+            }
+            throw new Error(data.detail || `HTTP ${resp.status}`);
+          }
+          renderAssistantReply(loadingRow, data, activeMode);
+        } catch (err) {
+          loadingRow.innerHTML = `
+            <div class="assistant-card">
+              <div class="answer-body" style="color: var(--err-text);">Request failed: ${escapeHtml(err.message)}</div>
+            </div>
+          `;
+        } finally {
+          state.busy = false;
+          el.sendBtn.disabled = false;
+          el.questionInput.focus();
+        }
+      }
+
+      el.composerForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitQuestion(el.questionInput.value);
+      });
+
+      el.questionInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          submitQuestion(el.questionInput.value);
+        }
+      });
+
+      el.questionInput.addEventListener("input", () => {
+        el.questionInput.style.height = "auto";
+        el.questionInput.style.height = `${Math.min(el.questionInput.scrollHeight, 140)}px`;
+      });
+
+      el.promptChips.querySelectorAll(".prompt-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const prompt = chip.getAttribute("data-prompt") || "";
+          submitQuestion(prompt);
+        });
+      });
+
+      // Init
+      loadRuntimeMeta();
+      loadDocuments();
+    })();
+  </script>
+</body>
+</html>

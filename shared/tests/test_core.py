@@ -126,6 +126,7 @@ def test_settings_resolves_rds_secret_with_host_fallback() -> None:
     fake = _FakeSecretsClient([{"username": "rag_admin", "password": "pw!"}])
     cache = SecretsManagerCache(region_name="us-east-1", client=fake)
     settings = Settings(
+        _env_file=None,
         db_secret_arn="arn:aws:secretsmanager:us-east-1:123:secret:rds",
         db_host="rds.internal",
         db_port=5432,
@@ -195,9 +196,38 @@ def test_build_ai_provider_gemini_resolves_secret() -> None:
     fake = _FakeSecretsClient([{"gemini_api_key": "secret-gem-key"}])
     cache = SecretsManagerCache(region_name="us-east-1", client=fake)
     settings = Settings(
+        _env_file=None,
         ai_provider="gemini",
         api_secret_arn="arn:aws:secretsmanager:us-east-1:123:secret:api",
     )
     provider = build_ai_provider(settings, cache)
     assert isinstance(provider, GeminiProvider)
     assert provider.provider_name == "gemini:gemini-2.5-flash"
+
+
+def test_pgvector_store_supabase_pooler_kwargs(monkeypatch) -> None:
+    import types
+
+    from client_box_core.db import PgVectorStore
+
+    captured: dict[str, object] = {}
+
+    class _FakePool:
+        def __init__(self, **kwargs: object) -> None:
+            captured.update(kwargs)
+
+    fake_psycopg_pool = types.SimpleNamespace(ConnectionPool=_FakePool)
+    monkeypatch.setitem(sys.modules, "psycopg_pool", fake_psycopg_pool)
+
+    settings = Settings(
+        _env_file=None,
+        database_url="postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:6543/postgres",
+        db_pool_min_size=1,
+        db_pool_max_size=5,
+    )
+    store = PgVectorStore(settings=settings, secrets_cache=SecretsManagerCache("us-east-1"))
+    store._build_pool()
+
+    assert captured["min_size"] == 1
+    assert captured["max_size"] == 5
+    assert captured["kwargs"] == {"sslmode": "require", "prepare_threshold": None}

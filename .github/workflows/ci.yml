@@ -23,10 +23,10 @@ jobs:
           pip install --no-deps ./shared
 
       - name: Ruff lint
-        run: ruff check shared api ingestion
+        run: ruff check shared api ingestion tests/evals
 
-      - name: Run unit & API integration tests
-        run: pytest -v shared/tests ingestion/tests api/tests
+      - name: Run unit, integration & agent eval tests
+        run: pytest -v shared/tests ingestion/tests api/tests tests/evals
 
   terraform-and-trivy:
     runs-on: ubuntu-latest

@@ -103,6 +103,17 @@ class VectorStore(ABC):
     def delete_document(self, tenant_id: str, s3_key: str) -> bool:
         """Delete a document and cascade-remove its chunks."""
 
+    @abstractmethod
+    def get_chunks_in_range(
+        self,
+        *,
+        tenant_id: str,
+        s3_key: str,
+        min_chunk_index: int,
+        max_chunk_index: int,
+    ) -> list[SearchResult]:
+        """Return ordered chunks for a document within `[min_chunk_index, max_chunk_index]`."""
+
 
 def _cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b, strict=False))
@@ -208,6 +219,36 @@ class InMemoryVectorStore(VectorStore):
             self._chunks.pop(doc.document_id, None)
             return True
 
+    def get_chunks_in_range(
+        self,
+        *,
+        tenant_id: str,
+        s3_key: str,
+        min_chunk_index: int,
+        max_chunk_index: int,
+    ) -> list[SearchResult]:
+        with self._lock:
+            doc = self._docs.get((tenant_id, s3_key))
+            if doc is None:
+                return []
+            chunks = [
+                c
+                for c in self._chunks.get(doc.document_id, [])
+                if min_chunk_index <= c.chunk_index <= max_chunk_index
+            ]
+        chunks.sort(key=lambda c: c.chunk_index)
+        return [
+            SearchResult(
+                document_id=doc.document_id,
+                s3_key=s3_key,
+                chunk_index=c.chunk_index,
+                content=c.content,
+                score=1.0,
+                metadata=dict(c.metadata),
+            )
+            for c in chunks
+        ]
+
 
 class PgVectorStore(VectorStore):
     """PostgreSQL + pgvector store with Secrets Manager rotation recovery."""
@@ -225,10 +266,19 @@ class PgVectorStore(VectorStore):
             self._secrets_cache,
             force_refresh=force_secret_refresh,
         )
+        conn_kwargs: dict[str, Any] = {}
+        lower_dsn = dsn.lower()
+        if "supabase" in lower_dsn and "sslmode=" not in lower_dsn:
+            conn_kwargs["sslmode"] = "require"
+        # PgBouncer / Supabase Supavisor transaction pooler (:6543) does not support prepared statements
+        if "pooler.supabase.com" in lower_dsn or ":6543/" in lower_dsn:
+            conn_kwargs["prepare_threshold"] = None
+
         return ConnectionPool(
             conninfo=dsn,
             min_size=self._settings.db_pool_min_size,
             max_size=self._settings.db_pool_max_size,
+            kwargs=conn_kwargs or None,
             open=True,
         )
 
@@ -518,3 +568,44 @@ class PgVectorStore(VectorStore):
             return deleted
 
         return bool(self._run_with_rotation_retry(_op))
+
+    def get_chunks_in_range(
+        self,
+        *,
+        tenant_id: str,
+        s3_key: str,
+        min_chunk_index: int,
+        max_chunk_index: int,
+    ) -> list[SearchResult]:
+        def _op(conn: Any) -> list[SearchResult]:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT
+                        document_id::text,
+                        s3_key,
+                        chunk_index,
+                        content,
+                        metadata
+                    FROM document_chunks
+                    WHERE tenant_id = %s
+                      AND s3_key = %s
+                      AND chunk_index BETWEEN %s AND %s
+                    ORDER BY chunk_index ASC;
+                    """,
+                    (tenant_id, s3_key, min_chunk_index, max_chunk_index),
+                )
+                rows = cur.fetchall()
+            return [
+                SearchResult(
+                    document_id=row[0],
+                    s3_key=row[1],
+                    chunk_index=int(row[2]),
+                    content=row[3],
+                    score=1.0,
+                    metadata=row[4] if isinstance(row[4], dict) else json.loads(row[4] or "{}"),
+                )
+                for row in rows
+            ]
+
+        return self._run_with_rotation_retry(_op)

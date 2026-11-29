@@ -28,8 +28,9 @@ A single-tenant, event-driven Retrieval-Augmented Generation (RAG) platform engi
 
 ```text
 .
-├── api/                         # Containerized FastAPI RAG query & document management service (ECS Fargate)
+├── api/                         # Containerized FastAPI RAG query, Agentic RAG & Chat UI service (ECS Fargate)
 │   ├── app/
+│   │   └── static/index.html    # Zero-build responsive Chatbox Web UI (GET /)
 │   ├── tests/
 │   └── Dockerfile               # Multi-stage non-root production image
 ├── ingestion/                   # EventBridge -> Lambda container image for PDF/CSV/MD/JSON ingestion
@@ -55,6 +56,8 @@ A single-tenant, event-driven Retrieval-Augmented Generation (RAG) platform engi
 │   ├── init-db.sql              # pgvector extension + HNSW cosine index DDL
 │   └── local-ingest-watcher.py  # LocalStack S3-to-Lambda EventBridge simulator
 ├── tests/
+│   ├── evals/
+│   │   └── test_agent_eval.py   # Golden multi-hop & negative Agentic RAG eval suite
 │   ├── load/
 │   │   ├── k6-rag-benchmark.js  # k6 latency & throughput benchmark (p95/p99 thresholds)
 │   │   └── sample_docs/         # Sample enterprise Markdown & CSV files
@@ -95,13 +98,58 @@ aws --endpoint-url=http://localhost:4566 s3 cp \
 curl -X POST "http://localhost:8000/v1/documents/ingest?s3_key=raw/vendor_sla_matrix.csv" \
   -F "file=@tests/load/sample_docs/vendor_sla_matrix.csv"
 
-# Query the RAG assistant
+# Query the single-pass RAG assistant
 curl -X POST http://localhost:8000/v1/query \
   -H "Content-Type: application/json" \
   -d '{"question": "What is the P1 SLA for Tier-1 vendors and how are secrets rotated?", "top_k": 4}'
+
+# Query the multi-step Agentic RAG assistant (tool calls + citation grounding)
+curl -X POST http://localhost:8000/v1/agent/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is the P1 SLA for Tier-1 vendors and how are secrets rotated?", "max_steps": 5, "include_trace": true}'
 ```
 
-### 2. Single-Command Client AWS Deployment
+Open the built-in **Chatbox Web UI** at [http://localhost:8000/](http://localhost:8000/) to switch between `Agentic` and `Standard` modes, inspect collapsible tool-call traces, upload/browse documents, and click inline `[1]`/`[2]` citations.
+
+For a zero-setup live portfolio demo, enable sample document seeding and per-IP rate limiting:
+
+```bash
+DEMO_SEED_SAMPLE_DOCS=true DEMO_RATE_LIMIT_RPM=30 docker compose up --build -d
+```
+
+### 2. Hosting on Render + Vercel (`projects.madan.me/agentic-rag`)
+
+The repository includes [render.yaml](render.yaml) for zero-cost portfolio hosting with **Bring-Your-Own Gemini API Key (BYO Key)** enabled in the Web UI:
+
+1. **Deploy the Backend + UI Container on Render:**
+   - Connect this repository on Render as a **Blueprint** (auto-reads `render.yaml`) or a **Docker Web Service** using `api/Dockerfile`.
+   - `render.yaml` configures:
+     - `VECTOR_STORE_BACKEND=pgvector` with `DATABASE_URL` (`sync: false` — paste your **Supabase** connection string in Render's env vars)
+     - **Supabase tip (IPv4 + Pooler):** Render services use IPv4 outbound networking, so in Supabase click **Connect** -> **Connection string** -> **Session pooler** or **Transaction pooler** (`aws-0-<region>.pooler.supabase.com:6543` or `:5432`). `PgVectorStore` automatically enables `sslmode=require` and disables prepared statements (`prepare_threshold=None`) for Supabase's transaction pooler, and creates the `vector` extension, tables, and HNSW index on startup.
+     - `AI_PROVIDER=gemini` and `ALLOW_BYO_GEMINI_KEY=true` (visitors enter their own Gemini API key in the UI, stored only in browser `sessionStorage` and sent via `X-Gemini-API-Key`)
+     - `DEMO_SEED_SAMPLE_DOCS=true` & `DEMO_RATE_LIMIT_RPM=30`
+     - `APP_BASE_PATH=/agentic-rag` & `CORS_ALLOW_ORIGINS=https://projects.madan.me`
+   - Note your Render URL, e.g. `https://client-box-agentic-rag.onrender.com`.
+
+2. **Expose at `https://projects.madan.me/agentic-rag` via Vercel Rewrites:**
+   - In the Vercel project for `projects.madan.me`, add these `rewrites` to `vercel.json`:
+     ```json
+     {
+       "rewrites": [
+         {
+           "source": "/agentic-rag",
+           "destination": "https://client-box-agentic-rag.onrender.com/"
+         },
+         {
+           "source": "/agentic-rag/:path*",
+           "destination": "https://client-box-agentic-rag.onrender.com/:path*"
+         }
+       ]
+     }
+     ```
+   - The UI automatically detects `/agentic-rag` from `window.location.pathname` so all API requests route through `https://projects.madan.me/agentic-rag/...` with zero CORS issues.
+
+### 3. Single-Command Client AWS Deployment
 
 Provision the isolated VPC, KMS keys, S3 bucket, ECR repositories, RDS PostgreSQL, Secrets Manager rotation, EventBridge + Lambda, and ECS Fargate in one command:
 
@@ -112,7 +160,7 @@ chmod +x scripts/deploy.sh scripts/destroy.sh
 
 Pass `--public-alb` if you want an internet-facing ALB for demo verification instead of an internal VPC-only ALB.
 
-### 3. Teardown (Cost-Safe)
+### 4. Teardown (Cost-Safe)
 
 ```bash
 ./scripts/destroy.sh acme-corp prod us-east-1
@@ -122,13 +170,13 @@ Pass `--public-alb` if you want an internet-facing ALB for demo verification ins
 
 ## Testing & Load Benchmarking
 
-### Unit & Integration Tests (`pytest` + `ruff`)
+### Unit, Integration & Agent Eval Tests (`pytest` + `ruff`)
 
 ```bash
 pip install -e ./shared
 pip install -r api/requirements.txt pytest ruff
 ruff check shared api ingestion
-pytest -v shared/tests ingestion/tests api/tests
+pytest -v shared/tests ingestion/tests api/tests tests/evals
 ```
 
 ### k6 Latency & Throughput Benchmarks

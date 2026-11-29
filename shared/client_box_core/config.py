@@ -91,12 +91,14 @@ class Settings(BaseSettings):
     db_pool_min_size: int = Field(default=2, ge=1)
     db_pool_max_size: int = Field(default=10, ge=1)
 
-    # Storage
+    # Storage & Vector Backend ('pgvector' | 'memory')
     s3_bucket_name: str = Field(default="client-box-raw-docs")
     s3_raw_prefix: str = Field(default="raw/")
+    vector_store_backend: str = Field(default="pgvector")
 
     # AI Provider ('bedrock' | 'gemini' | 'local')
     ai_provider: str = Field(default="local")
+    allow_byo_gemini_key: bool = Field(default=False)
     embedding_dim: int = Field(default=1024, ge=64, le=3072)
     bedrock_embedding_model_id: str = Field(default="amazon.titan-embed-text-v2:0")
     bedrock_chat_model_id: str = Field(default="anthropic.claude-3-5-sonnet-20241022-v2:0")
@@ -109,11 +111,26 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=150, ge=0, le=1000)
     default_top_k: int = Field(default=5, ge=1, le=25)
     min_similarity_score: float = Field(default=0.05, ge=0.0, le=1.0)
+    agent_default_max_steps: int = Field(default=5, ge=1, le=8)
 
-    # API Security
+    # API Security, Subpath Hosting & Live Demo Safety
     api_key: str = Field(default="")
     require_api_key: bool = Field(default=False)
+    app_base_path: str = Field(default="")
+    cors_allow_origins: str = Field(default="")
+    demo_seed_sample_docs: bool = Field(default=False)
+    demo_rate_limit_rpm: int = Field(default=0, ge=0, le=10000)
+    max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
     log_level: str = Field(default="INFO")
+
+    def normalized_base_path(self) -> str:
+        """Return normalized leading-slash base path (e.g. '/agentic-rag') or ''."""
+        raw = self.app_base_path.strip().strip("/")
+        return f"/{raw}" if raw else ""
+
+    def parsed_cors_origins(self) -> list[str]:
+        """Return configured CORS origins as a stripped list."""
+        return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]
 
     def resolve_database_url(self, secrets_cache: SecretsManagerCache, force_refresh: bool = False) -> str:
         """Build PostgreSQL DSN from Secrets Manager if `db_secret_arn` is set."""

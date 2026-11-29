@@ -37,6 +37,7 @@ def test_rag_api_end_to_end_and_zero_downtime_key_rotation() -> None:
     rotator = _RotatingApiSecretClient()
     secrets_cache = SecretsManagerCache(region_name="us-east-1", ttl_seconds=300, client=rotator)
     settings = Settings(
+        _env_file=None,
         tenant_id="acme-corp",
         environment="test",
         embedding_dim=128,
