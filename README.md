@@ -2,11 +2,7 @@
 
 ![Client-in-a-Box Architecture](docs/architecture.svg)
 
-> Editable architecture source: [docs/architecture.drawio](docs/architecture.drawio) (open in [diagrams.net](https://app.diagrams.net/)).
-
 A single-tenant, event-driven Retrieval-Augmented Generation (RAG) platform engineered for **Forward Deployed Engineer (FDE)** and **Cloud Integration** workflows. Drop raw PDFs, CSVs, Markdown, or JSON documents into an encrypted Amazon S3 bucket and an automated pipeline parses, chunks, embeds, and indexes them into **PostgreSQL (`pgvector`)** inside a zero-egress customer VPC—exposed via a containerized **FastAPI** service on **ECS Fargate**.
-
-> **Resume Angle:** *"Engineered a single-tenant, event-driven document ingestion and RAG API using AWS S3, EventBridge, Lambda, ECS Fargate, and Terraform, featuring automated secret rotation, least-privilege IAM policies, and k6 load-testing benchmarks."*
 
 ---
 
