@@ -117,37 +117,36 @@ For a zero-setup live portfolio demo, enable sample document seeding and per-IP 
 DEMO_SEED_SAMPLE_DOCS=true DEMO_RATE_LIMIT_RPM=30 docker compose up --build -d
 ```
 
-### 2. Hosting on Render + Vercel (`projects.madan.me/agentic-rag`)
+### 2. Hosting on Render / Cloud Containers (Optional Reverse Proxy)
 
-The repository includes [render.yaml](render.yaml) for zero-cost portfolio hosting with **Bring-Your-Own Gemini API Key (BYO Key)** enabled in the Web UI:
+The repository includes [render.yaml](render.yaml) for public demo hosting with **Bring-Your-Own Gemini API Key (BYO Key)** enabled in the Web UI:
 
 1. **Deploy the Backend + UI Container on Render:**
-   - Connect this repository on Render as a **Blueprint** (auto-reads `render.yaml`) or a **Docker Web Service** using `api/Dockerfile`.
+   - Connect this repository on Render as a **Blueprint** (auto-reads `render.yaml`) or a **Docker Web Service** using `api/Dockerfile` (Docker build context `.`).
    - `render.yaml` configures:
-     - `VECTOR_STORE_BACKEND=pgvector` with `DATABASE_URL` (`sync: false` — paste your **Supabase** connection string in Render's env vars)
-     - **Supabase tip (IPv4 + Pooler):** Render services use IPv4 outbound networking, so in Supabase click **Connect** -> **Connection string** -> **Session pooler** or **Transaction pooler** (`aws-0-<region>.pooler.supabase.com:6543` or `:5432`). `PgVectorStore` automatically enables `sslmode=require` and disables prepared statements (`prepare_threshold=None`) for Supabase's transaction pooler, and creates the `vector` extension, tables, and HNSW index on startup.
+     - `VECTOR_STORE_BACKEND=pgvector` with `DATABASE_URL` (`sync: false` — set your PostgreSQL / Supabase `pgvector` connection string in Render env vars, or switch `VECTOR_STORE_BACKEND=memory` for an external-DB-free demo)
+     - **Supabase tip (IPv4 + Pooler):** If using Supabase from Render, use the **Session pooler** or **Transaction pooler** URI (`aws-0-<region>.pooler.supabase.com:6543` or `:5432`). `PgVectorStore` automatically enables `sslmode=require` and disables prepared statements (`prepare_threshold=None`) for transaction poolers, and creates the `vector` extension, tables, and HNSW index on startup.
      - `AI_PROVIDER=gemini` and `ALLOW_BYO_GEMINI_KEY=true` (visitors enter their own Gemini API key in the UI, stored only in browser `sessionStorage` and sent via `X-Gemini-API-Key`)
      - `DEMO_SEED_SAMPLE_DOCS=true` & `DEMO_RATE_LIMIT_RPM=30`
-     - `APP_BASE_PATH=/agentic-rag` & `CORS_ALLOW_ORIGINS=https://projects.madan.me`
-   - Note your Render URL, e.g. `https://client-box-agentic-rag.onrender.com`.
+     - Optional `APP_BASE_PATH` (e.g. `/agentic-rag`) & `CORS_ALLOW_ORIGINS` (comma-separated allowed origins) if mounting behind a reverse proxy.
 
-2. **Expose at `https://projects.madan.me/agentic-rag` via Vercel Rewrites:**
-   - In the Vercel project for `projects.madan.me`, add these `rewrites` to `vercel.json`:
+2. **Optional Subpath Reverse Proxy (e.g., Vercel `rewrites`):**
+   - To mount the app under a subpath such as `https://your-domain.example.com/agentic-rag`, configure rewrites to your deployed container URL:
      ```json
      {
        "rewrites": [
          {
            "source": "/agentic-rag",
-           "destination": "https://client-box-agentic-rag.onrender.com/"
+           "destination": "https://<your-backend-host>/"
          },
          {
            "source": "/agentic-rag/:path*",
-           "destination": "https://client-box-agentic-rag.onrender.com/:path*"
+           "destination": "https://<your-backend-host>/:path*"
          }
        ]
      }
      ```
-   - The UI automatically detects `/agentic-rag` from `window.location.pathname` so all API requests route through `https://projects.madan.me/agentic-rag/...` with zero CORS issues.
+   - The UI detects its mount prefix from `window.location.pathname` so API calls automatically route under the configured subpath.
 
 ### 3. Single-Command Client AWS Deployment
 

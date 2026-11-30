@@ -249,7 +249,7 @@ def test_subpath_hosting_memory_store_and_byo_gemini_key(monkeypatch) -> None:
         embedding_dim=64,
         demo_seed_sample_docs=True,
         app_base_path="/agentic-rag",
-        cors_allow_origins="https://projects.madan.me",
+        cors_allow_origins="https://app.example.com",
     )
     app = create_app(settings=settings)
     assert isinstance(emb_mod, object)

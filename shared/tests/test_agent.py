@@ -231,26 +231,26 @@ def test_citation_grounding_rejects_fabricated_references() -> None:
 
 def test_local_agent_synthesizes_full_multiline_pdf_summary() -> None:
     store = InMemoryVectorStore()
-    ai = LocalDeterministicProvider(embedding_dim=256)
+    ai = LocalDeterministicProvider(embedding_dim=1024)
     resume_text = (
         b"[Page 1]\n"
-        b"Madan Durai Venkatachalam\n"
-        b"Chennai|madan2464cse@gmail.com|portfolio.madan.me\n"
+        b"Alex Rivera\n"
+        b"Austin|alex.rivera@example.com|portfolio.example.com\n"
         b"Professional Summary\n"
-        b"Software Engineer with production experience architecting real-time geospatial microservices at Nokia and building\n"
+        b"Software Engineer with production experience architecting real-time geospatial microservices and building\n"
         b"full-stack, cloud-native applications."
     )
     ingest_document_bytes(
         data=resume_text,
         tenant_id="acme",
         s3_bucket="bkt",
-        s3_key="raw/Madan_Durai_Resume.txt",
+        s3_key="raw/Alex_Rivera_Profile.txt",
         ai_provider=ai,
         vector_store=store,
     )
 
     result = run_agent_rag(
-        question="who is madan",
+        question="who is alex",
         tenant_id="acme",
         ai_provider=ai,
         vector_store=store,
@@ -258,7 +258,7 @@ def test_local_agent_synthesizes_full_multiline_pdf_summary() -> None:
     )
     assert result.stop_reason == "answered"
     assert "Software Engineer" in result.answer
-    assert "Nokia" in result.answer
+    assert "geospatial" in result.answer
     assert "[Source 1]" in result.answer
 
 
