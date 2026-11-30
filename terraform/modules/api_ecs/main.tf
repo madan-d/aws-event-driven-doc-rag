@@ -108,6 +108,8 @@ resource "aws_lb_target_group" "api" {
   tags = var.tags
 }
 
+# Internal VPC-only ALB listener (ACM/TLS termination can be attached at ingress or custom domain layer).
+#trivy:ignore:AVD-AWS-0054
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80

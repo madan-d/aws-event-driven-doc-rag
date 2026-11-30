@@ -162,6 +162,7 @@ resource "aws_lambda_permission" "secretsmanager_invoke" {
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.rotator.function_name
   principal     = "secretsmanager.amazonaws.com"
+  source_arn    = aws_secretsmanager_secret.api_credentials.arn
 }
 
 resource "aws_secretsmanager_secret_rotation" "api_credentials" {
