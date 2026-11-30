@@ -199,6 +199,8 @@ resource "aws_iam_role_policy" "task" {
   policy = data.aws_iam_policy_document.task_least_privilege.json
 }
 
+# Env vars pass Secrets Manager ARNs (DB_SECRET_ARN, API_SECRET_ARN) and boolean flags, not plaintext secrets.
+#trivy:ignore:AVD-AWS-0036
 resource "aws_ecs_task_definition" "api" {
   family                   = "${var.name_prefix}-rag-api"
   network_mode             = "awsvpc"
