@@ -1,12 +1,14 @@
-# BastionRAG — Enterprise Agentic RAG & Data Ingestion Pipeline
+# BastionRAG - Enterprise Agentic RAG & Data Ingestion Pipeline
 
-![BastionRAG Architecture](docs/architecture.svg)
+![BastionRAG](./BastionRAG.png)
 
-A single-tenant, event-driven Retrieval-Augmented Generation (RAG) platform engineered for **Forward Deployed Engineer (FDE)** and **Cloud Integration** workflows. Drop raw PDFs, CSVs, Markdown, or JSON documents into an encrypted Amazon S3 bucket and an automated pipeline parses, chunks, embeds, and indexes them into **PostgreSQL (`pgvector`)** inside a zero-egress customer VPC—exposed via a containerized **FastAPI** service on **ECS Fargate**.
+A single-tenant, event-driven Retrieval-Augmented Generation (RAG) platform engineered for **Forward Deployed Engineer (FDE)** and **Cloud Integration** workflows. Drop raw PDFs, CSVs, Markdown, or JSON documents into an encrypted Amazon S3 bucket and an automated pipeline parses, chunks, embeds, and indexes them into **PostgreSQL (`pgvector`)** inside a zero-egress customer VPC-exposed via a containerized **FastAPI** service on **ECS Fargate**.
 
 ---
 
 ## Key Engineering Features
+
+![BastionRAG Architecture](docs/architecture.svg)
 
 - **Zero-Egress Customer VPC (`enable_airgapped_mode = true`)**: Omits Internet and NAT Gateways in air-gapped mode. Compute tiers (`Lambda` and `ECS Fargate`) talk to S3, Secrets Manager, Bedrock, ECR, SQS, and CloudWatch Logs exclusively over **AWS PrivateLink VPC Endpoints**.
 - **Event-Driven Ingestion with Idempotency**: S3 emits `Object Created` / `Object Deleted` events to **Amazon EventBridge**, invoking a containerized **Python Lambda** (with an encrypted **SQS Dead-Letter Queue**). Documents are hashed (`SHA-256`) before embedding so duplicate event deliveries skip redundant Bedrock/Gemini calls.
@@ -120,7 +122,7 @@ The repository includes [render.yaml](render.yaml) for public demo hosting with 
 1. **Deploy the Backend + UI Container on Render:**
    - Connect this repository on Render as a **Blueprint** (auto-reads `render.yaml`) or a **Docker Web Service** using `api/Dockerfile` (Docker build context `.`).
    - `render.yaml` configures:
-     - `VECTOR_STORE_BACKEND=pgvector` with `DATABASE_URL` (`sync: false` — set your PostgreSQL / Supabase `pgvector` connection string in Render env vars, or switch `VECTOR_STORE_BACKEND=memory` for an external-DB-free demo)
+     - `VECTOR_STORE_BACKEND=pgvector` with `DATABASE_URL` (`sync: false` - set your PostgreSQL / Supabase `pgvector` connection string in Render env vars, or switch `VECTOR_STORE_BACKEND=memory` for an external-DB-free demo)
      - **Supabase tip (IPv4 + Pooler):** If using Supabase from Render, use the **Session pooler** or **Transaction pooler** URI (`aws-0-<region>.pooler.supabase.com:6543` or `:5432`). `PgVectorStore` automatically enables `sslmode=require` and disables prepared statements (`prepare_threshold=None`) for transaction poolers, and creates the `vector` extension, tables, and HNSW index on startup.
      - `AI_PROVIDER=gemini` and `ALLOW_BYO_GEMINI_KEY=true` (visitors enter their own Gemini API key in the UI, stored only in browser `sessionStorage` and sent via `X-Gemini-API-Key`)
      - `DEMO_SEED_SAMPLE_DOCS=true` & `DEMO_RATE_LIMIT_RPM=30`
