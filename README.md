@@ -1,6 +1,6 @@
-# "Client-in-a-Box" Enterprise AI & Data Ingestion Pipeline
+# BastionRAG — Enterprise Agentic RAG & Data Ingestion Pipeline
 
-![Client-in-a-Box Architecture](docs/architecture.svg)
+![BastionRAG Architecture](docs/architecture.svg)
 
 A single-tenant, event-driven Retrieval-Augmented Generation (RAG) platform engineered for **Forward Deployed Engineer (FDE)** and **Cloud Integration** workflows. Drop raw PDFs, CSVs, Markdown, or JSON documents into an encrypted Amazon S3 bucket and an automated pipeline parses, chunks, embeds, and indexes them into **PostgreSQL (`pgvector`)** inside a zero-egress customer VPC—exposed via a containerized **FastAPI** service on **ECS Fargate**.
 
@@ -58,7 +58,7 @@ A single-tenant, event-driven Retrieval-Augmented Generation (RAG) platform engi
 │   │   ├── k6-rag-benchmark.js  # k6 latency & throughput benchmark (p95/p99 thresholds)
 │   │   └── sample_docs/         # Sample enterprise Markdown & CSV files
 │   └── postman/
-│       └── client-in-a-box-rag.postman_collection.json
+│       └── bastionrag.postman_collection.json
 ├── docs/
 │   ├── architecture.drawio      # Editable Draw.io diagram
 │   └── architecture.svg         # Rendered vector architecture diagram
@@ -176,7 +176,7 @@ pytest -v shared/tests ingestion/tests api/tests tests/evals
 
 ### k6 Latency & Throughput Benchmarks
 
-Import [tests/postman/client-in-a-box-rag.postman_collection.json](tests/postman/client-in-a-box-rag.postman_collection.json) for manual API inspection, or run the [k6 benchmark script](tests/load/k6-rag-benchmark.js) against a running API:
+Import [tests/postman/bastionrag.postman_collection.json](tests/postman/bastionrag.postman_collection.json) for manual API inspection, or run the [k6 benchmark script](tests/load/k6-rag-benchmark.js) against a running API:
 
 ```bash
 k6 run -e BASE_URL=http://localhost:8000 -e API_KEY=local-dev-key tests/load/k6-rag-benchmark.js
@@ -192,7 +192,7 @@ Configured SLA thresholds in `k6-rag-benchmark.js`:
 
 ## Challenges & Trade-offs
 
-### 1. Why ECS Fargate over EKS for "Client-in-a-Box"?
+### 1. Why ECS Fargate over EKS for BastionRAG?
 - **Operational & Cost Fit for Single-Tenant Deployments:** Deploying EKS into every customer's AWS account adds a fixed `~$73/month` control-plane fee, VPC CNI IP-exhaustion planning, managed node-group patching, ALB controller add-ons, and Kubernetes version upgrades. For a single stateless FastAPI service paired with serverless Lambda ingestion, **ECS Fargate** gives hard tenant isolation, IAM task roles, and zero node management at a fraction of the footprint.
 - **When we'd switch to EKS:** If a client deployment expands to 10+ tightly coupled microservices, custom GPU inference sidecars, or requires an existing enterprise Kubernetes platform standard.
 

@@ -1,5 +1,5 @@
-<mxfile host="app.diagrams.net" modified="2026-11-25T12:00:00.000Z" agent="Client-in-a-Box" version="24.7.17">
-  <diagram id="client-in-a-box-rag" name="Client-in-a-Box Architecture">
+<mxfile host="app.diagrams.net" modified="2026-11-30T11:20:00.000Z" agent="BastionRAG" version="24.7.17">
+  <diagram id="bastionrag-architecture" name="BastionRAG Architecture">
     <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="760" math="0" shadow="0">
       <root>
         <mxCell id="0" />
@@ -25,7 +25,7 @@
         <mxCell id="dlq" value="SQS Dead-Letter Queue&#xa;(KMS Encrypted, 14d Retention)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;" vertex="1" parent="1">
           <mxGeometry x="270" y="320" width="210" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="ecs" value="ECS Fargate — FastAPI RAG API&#xa;POST /v1/query | GET /v1/documents&#xa;(Non-root, Auto-scaling 2..6)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="ecs" value="ECS Fargate — BastionRAG API&#xa;POST /v1/agent/query | /v1/query | Web UI&#xa;(Non-root, Auto-scaling 2..6)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="560" y="150" width="230" height="90" as="geometry" />
         </mxCell>
         <mxCell id="alb" value="Internal Application Load Balancer&#xa;Private VPC / PrivateLink Ingress" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0e7ff;strokeColor=#4338ca;fontStyle=1;" vertex="1" parent="1">

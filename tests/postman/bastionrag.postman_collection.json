@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Client-in-a-Box Enterprise RAG API",
+    "name": "BastionRAG Enterprise Agentic RAG API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "End-to-end Postman collection for single-tenant RAG ingestion and retrieval endpoints."
   },
@@ -68,7 +68,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"question\": \"How does Client-in-a-Box handle secret rotation and zero-egress networking?\",\n  \"top_k\": 4,\n  \"min_score\": 0.05\n}"
+          "raw": "{\n  \"question\": \"How does BastionRAG handle secret rotation and zero-egress networking?\",\n  \"top_k\": 4,\n  \"min_score\": 0.05\n}"
         },
         "url": "{{baseUrl}}/v1/query"
       }

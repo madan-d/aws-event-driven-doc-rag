@@ -1,4 +1,4 @@
-# Enterprise Client-in-a-Box Security & Data Residency Policy
+# BastionRAG Enterprise Security & Data Residency Policy
 
 ## 1. Network Isolation & Zero Data Egress
 All customer documents ingested into Amazon S3 remain inside the tenant's isolated AWS VPC (`10.42.0.0/16`).

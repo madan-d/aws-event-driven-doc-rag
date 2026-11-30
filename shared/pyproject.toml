@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "client-box-core"
 version = "0.1.0"
-description = "Shared configuration, Secrets Manager rotation cache, AI providers, and pgvector store for Client-in-a-Box RAG."
+description = "Shared configuration, Secrets Manager rotation cache, AI providers, Agentic RAG harness, and pgvector store for BastionRAG."
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7,<3.0",

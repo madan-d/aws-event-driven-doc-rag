@@ -12,7 +12,7 @@
   <rect width="1120" height="680" rx="14" fill="#0f172a"/>
 
   <!-- Title -->
-  <text x="32" y="42" fill="#f8fafc" font-size="20" font-weight="700">Client-in-a-Box Enterprise AI &amp; Data Ingestion Pipeline</text>
+  <text x="32" y="42" fill="#f8fafc" font-size="20" font-weight="700">BastionRAG — Enterprise Agentic RAG &amp; Data Ingestion Pipeline</text>
   <text x="32" y="64" fill="#94a3b8" font-size="13">Single-Tenant, Zero-Egress AWS VPC Architecture (Terraform + EventBridge + Lambda + ECS Fargate + pgvector)</text>
 
   <!-- External Uploader / Client User -->
@@ -53,8 +53,8 @@
 
   <!-- ECS Fargate -->
   <rect x="556" y="176" width="252" height="98" rx="10" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
-  <text x="682" y="204" fill="#93c5fd" font-size="13" font-weight="700" text-anchor="middle">ECS Fargate — FastAPI RAG</text>
-  <text x="682" y="224" fill="#e2e8f0" font-size="11.5" text-anchor="middle">POST /v1/query • GET /v1/documents</text>
+  <text x="682" y="204" fill="#93c5fd" font-size="13" font-weight="700" text-anchor="middle">ECS Fargate — BastionRAG API</text>
+  <text x="682" y="224" fill="#e2e8f0" font-size="11.5" text-anchor="middle">POST /v1/agent/query • /v1/query • UI</text>
   <text x="682" y="242" fill="#94a3b8" font-size="10.5" text-anchor="middle">Non-root • Auto-scaling (2..6 tasks)</text>
   <text x="682" y="258" fill="#94a3b8" font-size="10.5" text-anchor="middle">TTL + Auto-Refresh Secret Cache</text>
 

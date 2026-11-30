@@ -53,7 +53,7 @@ def test_agent_query_multihop_guardrails_and_chat_ui() -> None:
         ui_resp = client.get("/")
         assert ui_resp.status_code == 200
         assert "text/html" in ui_resp.headers["content-type"]
-        assert "Client-in-a-Box Assistant" in ui_resp.text
+        assert "BastionRAG Assistant" in ui_resp.text
         assert "/v1/agent/query" in ui_resp.text
 
         # 2. Multi-hop query across vendor_sla_matrix.csv + enterprise_security_policy.md

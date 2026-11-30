@@ -1,4 +1,4 @@
-"""Shared core library for the Client-in-a-Box Enterprise RAG pipeline."""
+"""Shared core library for the BastionRAG Enterprise Agentic RAG pipeline."""
 
 from client_box_core.agent import (
     AgentCitation,

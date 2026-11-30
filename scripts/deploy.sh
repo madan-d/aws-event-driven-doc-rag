@@ -45,7 +45,7 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 TF_DIR="${ROOT_DIR}/terraform/environments/client-box"
 
 AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
-echo "==> Deploying Client-in-a-Box for tenant '${CLIENT_SLUG}' (${ENVIRONMENT}) in ${AWS_REGION} (Account ${AWS_ACCOUNT_ID})"
+echo "==> Deploying BastionRAG for tenant '${CLIENT_SLUG}' (${ENVIRONMENT}) in ${AWS_REGION} (Account ${AWS_ACCOUNT_ID})"
 
 TF_ARGS=(
   -var="client_slug=${CLIENT_SLUG}"

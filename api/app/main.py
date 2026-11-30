@@ -1,4 +1,4 @@
-"""FastAPI application for the Client-in-a-Box single-tenant RAG service."""
+"""FastAPI application for the BastionRAG single-tenant Agentic RAG service."""
 
 from __future__ import annotations
 
@@ -292,7 +292,7 @@ def create_app(
                 store.close()
 
     app = FastAPI(
-        title="Client-in-a-Box Enterprise RAG API",
+        title="BastionRAG Enterprise Agentic RAG API",
         version="0.2.0",
         description="Single-tenant, zero-egress document retrieval, Agentic RAG, and grounded QA API.",
         root_path=base_path,

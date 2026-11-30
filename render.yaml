@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: client-box-agentic-rag
+    name: bastionrag-api
     runtime: docker
     dockerfilePath: ./api/Dockerfile
     dockerContext: .

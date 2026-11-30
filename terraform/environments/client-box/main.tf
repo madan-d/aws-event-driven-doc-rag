@@ -24,7 +24,7 @@ provider "aws" {
 locals {
   name_prefix = "${var.client_slug}-${var.environment}"
   common_tags = {
-    Project     = "client-in-a-box-rag"
+    Project     = "bastionrag"
     Tenant      = var.client_slug
     Environment = var.environment
     ManagedBy   = "terraform"
